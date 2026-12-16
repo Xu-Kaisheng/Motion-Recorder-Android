@@ -2,6 +2,7 @@ package dev.slimevr.recording
 
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.file.FileAlreadyExistsException
@@ -21,8 +22,8 @@ class CaptureCsvTest {
 		return output.toString("UTF-8")
 	}
 
-	private fun rows(): List<Map<String, String>> {
-		val lines = convert().trimEnd().split("\r\n")
+	private fun rows(csv: String = convert()): List<Map<String, String>> {
+		val lines = csv.trimEnd().split("\r\n")
 		val names = lines.first().split(',')
 		assertEquals("record_type", names.first())
 		assertEquals(names.size, names.distinct().size)
@@ -116,5 +117,98 @@ class CaptureCsvTest {
 		CaptureCsv.main(args)
 		assertTrue(output.readText().contains("\"'=设备,\"\"B\"\"\""))
 		assertFailsWith<FileAlreadyExistsException> { CaptureCsv.main(args) }
+	}
+
+	@Test
+	fun splitUsesSampleTimeAndPreservesGlobalFrames() {
+		val cut = 120_000_000_000L
+		val temp = ByteBuffer.allocate(17).putInt(20).putLong(9).put(1).putFloat(25.5f)
+		CaptureWriter(input.outputStream()).use {
+			it.write(pose(40, "HEAD", "OK"))
+			it.write(pose(cut, "HEAD", "OK"))
+			// 接收线程晚入队，样本仍属于第一段。
+			it.write(Sample(cut - 1, "A", temp.array(), false))
+			it.write(pose(cut + 500, "HIP", "OK"))
+			it.write(pose(cut + 900, "HIP", "DISCONNECTED"))
+			it.finish(cut + 2_000_000_001L, 0)
+		}
+		val results = linkedMapOf<String, String>()
+		var opened = false
+		val count = CaptureCsv.exportParts(input, "20261216_230844_929", 2) { name ->
+			assertTrue(!opened)
+			opened = true
+			object : ByteArrayOutputStream() {
+				override fun close() {
+					opened = false
+					results[name] = toString("UTF-8")
+					super.close()
+				}
+			}
+		}
+		assertTrue(!opened)
+		assertEquals(2, count)
+		assertEquals(
+			listOf("Motion_20261216_230844_929_P001_000000-000200.csv", "Motion_20261216_230844_929_P002_000200-000203.csv"),
+			results.keys.toList(),
+		)
+		val first = rows(results.values.first())
+		val second = rows(results.values.last())
+		assertEquals(listOf("HEAD"), first.filter { it["record_type"] == "mapping" }.map { it["body_part"] })
+		assertEquals((cut - 1).toString(), first.single { it["record_type"] == "temperature" }["elapsed_ns"])
+		assertEquals(listOf("HEAD", "HIP"), second.takeWhile { it["record_type"] == "mapping" }.map { it["body_part"] })
+		val trackers = second.filter { it["record_type"] == "tracker" }
+		assertEquals(listOf("1", "2", "3"), trackers.map { it["frame"] })
+		assertEquals(listOf("HEAD", "HIP", "HIP"), trackers.map { it["body_part"] })
+		assertEquals(cut.toString(), trackers.first()["elapsed_ns"])
+		assertEquals("DISCONNECTED", trackers.last()["status"])
+		val complete = rows().filter { it["record_type"] != "mapping" }
+		val split = (first + second).filter { it["record_type"] != "mapping" }
+		assertEquals(complete.sortedBy { it["elapsed_ns"] }, split.sortedBy { it["elapsed_ns"] })
+	}
+
+	@Test
+	fun splitCliSkipsEmptyPeriodsAndRespectsExactStop() {
+		val minute = 60_000_000_000L
+		CaptureWriter(input.outputStream()).use {
+			it.write(pose(10, "HIP", "OK"))
+			it.write(pose(2 * minute, "HEAD", "OK"))
+			it.finish(3 * minute, 0)
+		}
+		val output = dir.resolve("parts")
+		val args = arrayOf(input.path, output.path, "1", "20261216_230844_929")
+		CaptureCsv.main(args)
+		assertEquals(
+			listOf("Motion_20261216_230844_929_P001_000000-000100.csv", "Motion_20261216_230844_929_P002_000200-000300.csv"),
+			output.list()!!.sorted(),
+		)
+		val second = rows(output.listFiles()!!.maxBy { it.name }.readText())
+		assertEquals(listOf("HEAD"), second.filter { it["record_type"] == "mapping" }.map { it["body_part"] })
+		assertFailsWith<FileAlreadyExistsException> { CaptureCsv.main(args) }
+	}
+
+	@Test
+	fun emptyRecordingAndWriteFailure() {
+		val session = "20261216_230844_929"
+		CaptureWriter(input.outputStream()).use {
+			val diagnostic = ByteBuffer.allocate(13).putInt(105).putLong(1).put(2)
+			it.write(Sample(0, "A", diagnostic.array(), false))
+			it.finish(1, 0)
+		}
+		assertEquals(0, CaptureCsv.exportParts(input, session, 1) { error("不应创建空文件") })
+		assertFailsWith<IllegalArgumentException> { CaptureCsv.exportParts(input, session, 0) { error("时长无效") } }
+		CaptureWriter(input.outputStream()).use { it.write(pose(10, "HIP", "OK")) }
+		var closed = false
+		assertFailsWith<IOException> {
+			CaptureCsv.exportParts(input, session, 1) {
+				object : java.io.OutputStream() {
+					override fun write(b: Int) = throw IOException("模拟存储空间不足")
+
+					override fun close() {
+						closed = true
+					}
+				}
+			}
+		}
+		assertTrue(closed)
 	}
 }

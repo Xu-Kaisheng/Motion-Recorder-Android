@@ -5,6 +5,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.provider.DocumentsContract
 import android.text.format.Formatter
 import android.view.Gravity
 import android.view.View
@@ -12,6 +13,7 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.webkit.WebView
 import android.widget.LinearLayout
+import android.widget.PopupMenu
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
@@ -50,7 +52,12 @@ internal class CapturePanel(
 	private val message = label("", 14, accent)
 	private val notice = label("", 14, warn)
 	private var lastBusy: Boolean? = null
-	private var pending = activity.savedStateRegistry.consumeRestoredStateForKey("export")?.getString("session")
+	private val settings = activity.getSharedPreferences("capture", 0)
+	private val intervals = listOf(1, 2, 5, 10, 30, 0)
+	private val intervalPicker = label("", 15, accent)
+	private val restored = activity.savedStateRegistry.consumeRestoredStateForKey("export")
+	private var pending = restored?.getString("session")
+	private var minutes = restored?.getInt("minutes") ?: settings.getInt("minutes", 10)
 	private fun exportTo(mime: String, csv: Boolean) = activity.registerForActivityResult(
 		ActivityResultContracts.CreateDocument(mime),
 	) { uri ->
@@ -60,6 +67,11 @@ internal class CapturePanel(
 	}
 	private val exportCsv = exportTo("text/csv", true)
 	private val exportRaw = exportTo("application/octet-stream", false)
+	private val exportDirectory = activity.registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+		val id = pending
+		pending = null
+		if (uri != null && id != null) copyFile(id, uri, true, minutes)
+	}
 	private var exporting = false
 
 	private val back = object : OnBackPressedCallback(false) {
@@ -68,7 +80,10 @@ internal class CapturePanel(
 
 	init {
 		activity.savedStateRegistry.registerSavedStateProvider("export") {
-			Bundle().apply { putString("session", pending) }
+			Bundle().apply {
+				putString("session", pending)
+				putInt("minutes", minutes)
+			}
 		}
 		activity.onBackPressedDispatcher.addCallback(activity, back)
 		page.addView(body)
@@ -90,6 +105,16 @@ internal class CapturePanel(
 		body.addView(sourceRow("设备标识", "原始 IMU", "四元数", true))
 		body.addView(sources)
 		heading("本机录制")
+		body.addView(row().apply {
+			addView(label("CSV 分段", 15, muted), weight())
+			addView(intervalPicker.apply {
+				minimumHeight = dp(48)
+				minWidth = dp(112)
+				gravity = Gravity.CENTER_VERTICAL or Gravity.END
+				setOnClickListener { showIntervals() }
+			})
+		})
+		updateInterval()
 		body.addView(message)
 		body.addView(history)
 		root.addView(dock, MATCH_PARENT, WRAP_CONTENT)
@@ -109,7 +134,7 @@ internal class CapturePanel(
 				MotionCapture.stop()
 			} else if (!Recording.busy && vrServerInitialized) {
 				Recording.begin(activity)
-				message.text = ""
+				if (!exporting) message.text = ""
 			}
 			draw()
 		}
@@ -119,6 +144,31 @@ internal class CapturePanel(
 	}
 
 	private fun dp(value: Int) = (value * activity.resources.displayMetrics.density).toInt()
+
+	private fun intervalLabel(value: Int) = if (value == 0) "不分段" else "每 $value 分钟"
+
+	private fun updateInterval() {
+		intervalPicker.text = intervalLabel(minutes) + "  ▾"
+		intervalPicker.contentDescription = "CSV 分段，${intervalLabel(minutes)}"
+	}
+
+	private fun showIntervals() {
+		if (exporting || pending != null) return
+		PopupMenu(activity, intervalPicker).apply {
+			intervals.forEachIndexed { index, value ->
+				menu.add(1, index + 1, index, intervalLabel(value))
+			}
+			menu.setGroupCheckable(1, true, true)
+			menu.findItem(intervals.indexOf(minutes) + 1)?.isChecked = true
+			setOnMenuItemClickListener {
+				minutes = intervals[it.itemId - 1]
+				settings.edit().putInt("minutes", minutes).apply()
+				updateInterval()
+				true
+			}
+			show()
+		}
+	}
 	private fun weight(w: Float = 1f) = LinearLayout.LayoutParams(0, WRAP_CONTENT, w)
 	private fun column() = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
 	private fun row() = LinearLayout(activity).apply { gravity = Gravity.CENTER_VERTICAL }
@@ -279,18 +329,28 @@ internal class CapturePanel(
 			setOnClickListener {
 				if (exporting || pending != null) return@setOnClickListener
 				pending = id
-				if (csv) exportCsv.launch("Motion_$id.csv") else exportRaw.launch("Motion_$id.hgc")
+				when {
+					!csv -> exportRaw.launch("Motion_$id.hgc")
+					minutes == 0 -> exportCsv.launch("Motion_$id.csv")
+					else -> exportDirectory.launch(null)
+				}
 			}
 		}
 
-	private fun copyFile(id: String, uri: Uri, csv: Boolean) {
+	private fun copyFile(id: String, uri: Uri, csv: Boolean, partMinutes: Int = 0) {
 		exporting = true
+		intervalPicker.isEnabled = false
 		val name = "Motion_$id." + if (csv) "csv" else "hgc"
 		message.setTextColor(accent)
-		message.text = "正在导出 $name…"
+		message.text = if (partMinutes > 0) "正在读取录制索引…" else "正在导出 $name…"
 		thread(name = "CaptureExport") {
 			val result = runCatching {
 				val file = File(Recording.folder(activity), "$id/capture.hgc")
+				if (partMinutes > 0) {
+					val count = writeParts(file, id, uri, partMinutes)
+					check(count > 0) { "录制中没有可导出的数据" }
+					return@runCatching "已导出 $count 个 CSV 文件，每段 $partMinutes 分钟"
+				}
 				checkNotNull(activity.contentResolver.openOutputStream(uri, "w")).use { output ->
 					if (csv) {
 						CaptureCsv.export(file, output)
@@ -298,12 +358,29 @@ internal class CapturePanel(
 						file.inputStream().use { input -> input.copyTo(output, 256 * 1024) }
 					}
 				}
+				"已导出 $name"
 			}
 			activity.runOnUiThread {
 				exporting = false
-				message.text = result.fold({ "已导出 $name" }, { "导出失败，${it.message}" })
+				intervalPicker.isEnabled = true
+				message.text = result.fold({ it }, { "导出失败，${it.message}" })
 				message.setTextColor(if (result.isSuccess) accent else warn)
 			}
+		}
+	}
+
+	private fun writeParts(file: File, id: String, tree: Uri, interval: Int): Int {
+		val resolver = activity.contentResolver
+		val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+		var part = 0
+		return CaptureCsv.exportParts(file, id, interval) { filename ->
+			val index = ++part
+			activity.runOnUiThread { message.text = "正在导出第 $index 段" }
+			// 让系统创建新文件，重复导出时保留同名文件。
+			val uri = checkNotNull(DocumentsContract.createDocument(resolver, parent, "text/csv", filename)) {
+				"无法在所选目录创建第 $index 段"
+			}
+			checkNotNull(resolver.openOutputStream(uri, "w")) { "无法写入第 $index 段" }
 		}
 	}
 }
