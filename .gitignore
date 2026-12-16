@@ -50,6 +50,23 @@ local.properties
 # Ignore temporary config
 vrconfig.yml.tmp
 
+# 本地录制、测试导出、网络配置和签名材料
+*.hgc
+*.hgc.zip
+*_csv/
+*_timing/
+/session_csv/
+/test_data/
+vrconfig.yml
+*.log
+*.jks
+*.keystore
+.env
+.env.local
+__pycache__/
+*.pyc
+server/android/secrets/
+
 
 # Nixos
 .bin/

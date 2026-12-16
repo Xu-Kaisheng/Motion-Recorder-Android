@@ -1056,7 +1056,7 @@ onboarding-reset_tutorial-2 =
     
     A calibração de montagem ajusta conforme os trackers estão fixados no seu corpo. Se eles tiverem se movido ou girado significativamente, isso ajuda a recalibrar a orientação deles.
     
-    Você precisa estar em uma pose como se estivesse esquiando, conforme mostrado no assistente de montagem automática, e há um atraso de 3 segundos (configurável) antes que ela seja acionada.
+    Flexione os joelhos e incline o tronco para frente, conforme mostrado no assistente de montagem automática. A calibração começa após 3 segundos (tempo ajustável).
 
 ## Install info
 
@@ -1287,7 +1287,7 @@ onboarding-automatic_mounting-done-title = Orientações de montagem calibradas.
 onboarding-automatic_mounting-done-description = Sua calibração de montagem está concluída!
 onboarding-automatic_mounting-done-restart = Tentar Novamente
 onboarding-automatic_mounting-mounting_reset-title = Calibração de Montagem
-onboarding-automatic_mounting-mounting_reset-step-0 = 1. Agache-se em uma pose de “esqui”, com as pernas dobradas, o tronco inclinado para frente e os braços flexionados.
+onboarding-automatic_mounting-mounting_reset-step-0 = 1. Flexione os joelhos, incline o tronco para frente e dobre os cotovelos.
 onboarding-automatic_mounting-mounting_reset-step-1 = 2. Pressione o botão "Calibração de Montagem" e aguarde 3 segundos até que as orientações de montagem dos trackers sejam redefinidas.
 onboarding-automatic_mounting-mounting_reset-feet-step-0 = 1. Fique na ponta dos pés, com ambos os pés apontados para a frente. Alternativamente, você pode fazer isso sentado em uma cadeira.
 onboarding-automatic_mounting-mounting_reset-feet-step-1 = 2. Pressione o botão “Calibração dos pés” e aguarde 3 segundos até que as orientações de montagem dos trackers sejam redefinidas.

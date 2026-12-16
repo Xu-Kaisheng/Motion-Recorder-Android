@@ -13,9 +13,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 public class ProvisioningHandler implements SerialListener {
 
-	private ProvisioningStatus provisioningStatus = ProvisioningStatus.NONE;
+	private volatile ProvisioningStatus provisioningStatus = ProvisioningStatus.NONE;
 
-	private boolean isRunning = false;
+	private volatile boolean isRunning = false;
 	private final List<ProvisioningListener> listeners = new CopyOnWriteArrayList<>();
 
 	private String ssid;
@@ -24,9 +24,9 @@ public class ProvisioningHandler implements SerialListener {
 	private String preferredPort;
 
 	private final Timer provisioningTickTimer = new Timer("ProvisioningTickTimer");
-	private long lastStatusChange = -1;
+	private volatile long lastStatusChange = -1;
 	private byte connectRetries = 0;
-	private boolean hasLogs = false;
+	private volatile boolean hasLogs = false;
 	private final byte MAX_CONNECTION_RETRIES = 1;
 	private final VRServer vrServer;
 
@@ -45,13 +45,14 @@ public class ProvisioningHandler implements SerialListener {
 
 
 	public void start(String ssid, String password, String port) {
-		this.isRunning = true;
 		this.hasLogs = false;
 		this.ssid = ssid;
-		this.password = password;
+		this.password = password == null ? "" : password;
 		this.preferredPort = port;
 		this.provisioningStatus = ProvisioningStatus.NONE;
+		this.lastStatusChange = -1;
 		this.connectRetries = 0;
+		this.isRunning = ssid != null && !ssid.isEmpty();
 	}
 
 	public void stop() {
@@ -65,7 +66,7 @@ public class ProvisioningHandler implements SerialListener {
 	}
 
 	public void initSerial(String port) {
-		this.provisioningStatus = ProvisioningStatus.SERIAL_INIT;
+		this.changeStatus(ProvisioningStatus.SERIAL_INIT);
 		this.hasLogs = false;
 
 		try {
@@ -91,8 +92,12 @@ public class ProvisioningHandler implements SerialListener {
 	}
 
 	public void tryProvisioning() {
+		String network = this.ssid;
+		String secret = this.password;
+		if (!isRunning || network == null || secret == null)
+			return;
 		this.changeStatus(ProvisioningStatus.PROVISIONING);
-		vrServer.serialHandler.setWifi(this.ssid, this.password);
+		vrServer.serialHandler.setWifi(network, secret);
 	}
 
 
@@ -111,7 +116,7 @@ public class ProvisioningHandler implements SerialListener {
 
 		if (
 			this.provisioningStatus == ProvisioningStatus.SERIAL_INIT
-				&& vrServer.serialHandler.getKnownPorts().findAny().isEmpty()
+				&& !vrServer.serialHandler.getKnownPorts().findAny().isPresent()
 				&& System.currentTimeMillis() - this.lastStatusChange > 15_000
 		) {
 			this.changeStatus(ProvisioningStatus.NO_SERIAL_DEVICE_FOUND);
@@ -175,7 +180,9 @@ public class ProvisioningHandler implements SerialListener {
 			if (match != null) {
 				var b = match.getGroups().get(1);
 				if (b != null) {
-					vrServer.configManager.getVrConfig().addKnownDevice(b.getValue());
+					vrServer.configManager.getVrConfig().addKnownDevice(
+						b.getValue().replace('-', ':').toUpperCase(java.util.Locale.ROOT)
+					);
 					vrServer.configManager.saveConfig();
 					this.tryProvisioning();
 				}
@@ -193,14 +200,18 @@ public class ProvisioningHandler implements SerialListener {
 		if (
 			provisioningStatus == ProvisioningStatus.CONNECTING
 				&& (str.contains("Looking for the server")
-					|| str.contains("Searching for the server"))
+					|| str.contains("Searching for the server")
+					|| str.contains("Searching for server...")
+					|| str.contains("Server discovered at "))
 		) {
 			this.changeStatus(ProvisioningStatus.LOOKING_FOR_SERVER);
 		}
 
 		if (
-			provisioningStatus == ProvisioningStatus.LOOKING_FOR_SERVER
-				&& str.contains("Handshake successful")
+			(provisioningStatus == ProvisioningStatus.LOOKING_FOR_SERVER
+				|| provisioningStatus == ProvisioningStatus.CONNECTING)
+				&& (str.contains("Handshake successful")
+					|| (str.contains("TCP connected to ") && str.contains(":6970")))
 		) {
 			this.changeStatus(ProvisioningStatus.DONE);
 		}

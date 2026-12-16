@@ -7,7 +7,7 @@ import { HumanIcon } from './commons/icon/HumanIcon';
 import { RulerIcon } from './commons/icon/RulerIcon';
 import { useBreakpoint } from '@/hooks/breakpoint';
 import { HomeIcon } from './commons/icon/HomeIcon';
-import { SkiIcon } from './commons/icon/SkiIcon';
+import { CubeIcon } from './commons/icon/CubeIcon';
 import { WifiIcon } from './commons/icon/WifiIcon';
 
 export function NavButton({
@@ -82,7 +82,7 @@ export function MainLinks() {
         to="/onboarding/mounting/choose"
         match="/onboarding/mounting/*"
         state={{ alonePage: true }}
-        icon={<SkiIcon />}
+        icon={<CubeIcon />}
       >
         {l10n.getString('navbar-mounting')}
       </NavButton>

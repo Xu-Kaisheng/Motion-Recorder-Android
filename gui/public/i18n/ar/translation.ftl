@@ -849,7 +849,7 @@ onboarding-reset_tutorial-2 =
     
     يساعد إعادة التعيين المتصاعد في تحديد كيفية وضع أجهزة التعقب عليك بالفعل. لذلك إذا قمت بنقلهم عن طريق الخطأ وغيرت كيفية توجيههم بمقدار كبير ، فسيساعد ذلك.
     
-    يجب أن تكون في وضع تزلج كما هو موضح في معالج "التثبيت التلقائي" ولديك تأخير لمدة 3 ثوانٍ (قابل للتكوين) قبل أن يتم تشغيله.
+    اثنِ ركبتيك وأمِل جذعك إلى الأمام كما هو موضح في معالج التثبيت التلقائي. تبدأ إعادة التعيين بعد 3 ثوانٍ (يمكن ضبط المدة).
 
 ## Install info
 
@@ -1075,7 +1075,7 @@ onboarding-automatic_mounting-done-title = تم معايرة دوران التر
 onboarding-automatic_mounting-done-description = اكتملت معايرة التركيب!
 onboarding-automatic_mounting-done-restart = العودة إلى البداية
 onboarding-automatic_mounting-mounting_reset-title = إعادة تعيين التركيب
-onboarding-automatic_mounting-mounting_reset-step-0 = 1. قرفص في وضع "التزلج" مع ثني ساقيك ، وإمالة الجزء العلوي من جسمك إلى الأمام ، وثني ذراعيك.
+onboarding-automatic_mounting-mounting_reset-step-0 = 1. اثنِ ركبتيك قليلًا، وأمِل جذعك إلى الأمام، واثنِ مرفقيك.
 onboarding-automatic_mounting-mounting_reset-step-1 = 2. اضغط على زر "إعادة تعيين التركيب" وانتظر لمدة 3 ثوان قبل إعادة تعيين دوران تركيب أجهزة التعقب.
 onboarding-automatic_mounting-preparation-title = التحضير
 onboarding-automatic_mounting-put_trackers_on-title = ارتدي أجهزة التعقب

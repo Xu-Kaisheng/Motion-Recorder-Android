@@ -118,7 +118,7 @@ data class UDPPacket3Handshake(
 		}
 		if (buf.remaining() > 3) protocolVersion = buf.int
 		var length = 0
-		if (buf.remaining() > 0) length = buf.get().toInt()
+		if (buf.remaining() > 0) length = buf.get().toInt() and 0xFF
 		// firmware version length is 1 longer than
 		// that because it's nul-terminated
 		firmware = readASCIIString(buf, length)
@@ -176,6 +176,7 @@ data class UDPPacket10PingPong(var pingId: Int = 0) : UDPPacket(10) {
 data class UDPPacket11Serial(var serial: String = "") : UDPPacket(11) {
 	override fun readData(buf: ByteBuffer) {
 		val length = buf.int
+		if (length !in 0..buf.remaining()) throw IOException("串口消息长度无效")
 		val sb = StringBuilder(length)
 		for (i in 0 until length) {
 			val ch = Char(buf.get().toUShort())

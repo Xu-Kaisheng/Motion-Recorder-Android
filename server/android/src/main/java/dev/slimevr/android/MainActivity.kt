@@ -8,6 +8,9 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import android.widget.LinearLayout
 import io.eiren.util.logging.LogManager
 import java.io.IOException
 import java.net.URLConnection
@@ -23,6 +26,15 @@ class MainActivity : AppCompatActivity() {
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		setContentView(R.layout.activity_main)
+		val root = findViewById<LinearLayout>(R.id.root)
+		ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+			val safe = insets.getInsets(
+				WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or
+					WindowInsetsCompat.Type.ime(),
+			)
+			v.setPadding(safe.left, safe.top, safe.right, safe.bottom)
+			insets
+		}
 
 		// Initialize logger (doesn't re-initialize if already run)
 		try {
@@ -33,7 +45,8 @@ class MainActivity : AppCompatActivity() {
 
 		initLock.withLock {
 			// Start the server if it isn't already running
-			if (!vrServerInitialized) {
+			if (!vrServerInitialized && !serverStarting) {
+				serverStarting = true
 				LogManager.info("[MainActivity] VRServer isn't running yet, starting it...")
 				startVRServer(this)
 			} else {
@@ -44,10 +57,11 @@ class MainActivity : AppCompatActivity() {
 		// Load the web GUI web page
 		LogManager.info("[MainActivity] Initializing GUI WebView...")
 		val guiWebView = findViewById<WebView>(R.id.guiWebView)
+		CapturePanel(this, root, guiWebView, savedInstanceState)
 
 		// ## Configure for web GUI ##
 		// Enable debug mode
-		WebView.setWebContentsDebuggingEnabled(true)
+		WebView.setWebContentsDebuggingEnabled(applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0)
 
 		// Handle path resolution
 		guiWebView.webViewClient = object : WebViewClient() {
@@ -103,5 +117,6 @@ class MainActivity : AppCompatActivity() {
 
 	companion object {
 		val initLock = ReentrantLock()
+		private var serverStarting = false
 	}
 }

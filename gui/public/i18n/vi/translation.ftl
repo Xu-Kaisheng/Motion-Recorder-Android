@@ -686,7 +686,7 @@ onboarding-reset_tutorial-2 =
     
     Thiết lập lại gắn kết giúp ích cho cách các trình theo dõi thực sự được đặt vào bạn, vì vậy nếu bạn vô tình di chuyển chúng và thay đổi cách chúng được định hướng với số lượng lớn, điều này sẽ hữu ích.
     
-    Bạn cần phải ở trên một tư thế như bạn đang trượt tuyết như nó được hiển thị trên trình hướng dẫn gắn tự động và bạn có độ trễ 3 giây (có thể định cấu hình) trước khi nó được kích hoạt.
+    Hơi khuỵu gối và nghiêng người về phía trước như trong trình hướng dẫn gắn tự động. Quá trình đặt lại sẽ bắt đầu sau 3 giây (có thể điều chỉnh).
 
 ## Install info
 
@@ -895,7 +895,7 @@ onboarding-automatic_mounting-done-title = Đã cân chỉnh hướng gắn
 onboarding-automatic_mounting-done-description = Cài đặt vị trí đã hoàn thành!
 onboarding-automatic_mounting-done-restart = Thử lại
 onboarding-automatic_mounting-mounting_reset-title = Đặt lại hướng gắn
-onboarding-automatic_mounting-mounting_reset-step-0 = 1. Đứng khom người như tư thế trượt tuyết với đầu gối khom lại, thân trên hướng tới trước và hai tay co lại để giữ thăng bằng như hình bên
+onboarding-automatic_mounting-mounting_reset-step-0 = 1. Hơi khuỵu gối, nghiêng thân trên về phía trước và gập hai khuỷu tay như hình bên.
 onboarding-automatic_mounting-mounting_reset-step-1 = 2. Nhấn nút đặt lại và chờ 3 giây trước khi hệ thống cân chỉnh hướng gắn tracker
 onboarding-automatic_mounting-preparation-title = Chuẩn bị tư thế
 onboarding-automatic_mounting-put_trackers_on-title = Đeo tracker lên người

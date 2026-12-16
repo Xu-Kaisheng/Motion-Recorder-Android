@@ -2,6 +2,7 @@ package dev.slimevr.tracking.trackers.hid
 
 import com.jme3.math.FastMath
 import dev.slimevr.VRServer
+import dev.slimevr.recording.MotionCapture
 import dev.slimevr.tracking.trackers.Tracker
 import dev.slimevr.tracking.trackers.TrackerStatus
 import dev.slimevr.tracking.trackers.udp.BoardType
@@ -170,6 +171,7 @@ class HIDCommon {
 			if (tracker == null) { // not registered yet
 				return
 			}
+			MotionCapture.hid(device.hardwareIdentifier, dataReceived, i)
 
 			if (tracker.status == TrackerStatus.TIMED_OUT) {
 				// If tracker was previously sleeping/shutdown, reset the sleep time and status

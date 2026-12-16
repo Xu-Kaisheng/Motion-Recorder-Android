@@ -56,7 +56,7 @@ export function Serial() {
   const [acceptedCustomCommandWarning, setAcceptedCustomCommandWarning] =
     useState(false);
 
-  const defaultValues = { port: 'Auto' };
+  const defaultValues = { port: 'Auto', customCommand: '' };
   const { control, watch, reset, setValue, subscribe } = useForm<SerialForm>({
     defaultValues,
   });
@@ -93,7 +93,7 @@ export function Serial() {
   useEffect(() => {
     const typedState: { serialPort: string } = state as any;
     if (typedState?.serialPort) {
-      reset({ port: typedState.serialPort });
+      reset({ ...defaultValues, port: typedState.serialPort });
     }
 
     sendRPCPacket(RpcMessage.SerialDevicesRequest, new SerialDevicesRequestT());
@@ -115,11 +115,16 @@ export function Serial() {
   useRPCPacket(
     RpcMessage.SerialUpdateResponse,
     (data: SerialUpdateResponseT) => {
-      if (data.device) setOpenedSerialDevice(data.device);
-      else if (data.closed) setOpenedSerialDevice(null);
+      if (data.device) {
+        const device = data.device;
+        setOpenedSerialDevice((current) =>
+          current?.port === device.port ? current : device
+        );
+      } else if (data.closed) setOpenedSerialDevice(null);
 
       if (data.log) {
-        setConsole((console) => console + data.log);
+        // 仅限制终端滚动缓冲，独立的 IMU 记录不受影响。
+        setConsole((previous) => (previous + data.log).slice(-65536));
       }
     }
   );
@@ -181,7 +186,7 @@ export function Serial() {
     return () => {
       clearInterval(id);
     };
-  }, [openedSerialDevice]);
+  }, [openedSerialDevice, port]);
 
   const reboot = () => {
     sendRPCPacket(
@@ -458,10 +463,10 @@ export function Serial() {
                   <form
                     className="w-full flex flex-row gap-2 mobile:col-span-2"
                     onSubmit={(e) => {
-                      if (openedSerialDevice === null) {
+                      e.preventDefault();
+                      if (openedSerialDevice === null || !customCommand?.trim()) {
                         return;
                       }
-                      e.preventDefault();
                       if (!acceptedCustomCommandWarning) {
                         setTrySendCustomCommand(true);
                       } else {
@@ -481,7 +486,7 @@ export function Serial() {
                     </div>
                     <Button
                       variant="quaternary"
-                      disabled={openedSerialDevice === null}
+                      disabled={openedSerialDevice === null || !customCommand?.trim()}
                       type="submit"
                     >
                       {l10n.getString('settings-serial-send_command')}

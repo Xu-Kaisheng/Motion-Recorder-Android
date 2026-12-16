@@ -1011,7 +1011,7 @@ onboarding-reset_tutorial-2 =
     
     Montage-reset helpt bij hoe de trackers daadwerkelijk op je worden geplaatst, dus als je ze per ongeluk hebt verplaatst en de oriëntatie ervan voor een groot deel hebt veranderd, zal dit helpen.
     
-    Je moet in een houding staan alsof je aan het skiën bent, zoals wordt weergegeven in de Automatische montage wizard, je hebt een vertraging van 3 seconden (instelbaar) voordat deze wordt geactiveerd.
+    Buig je knieën en leun naar voren zoals in de wizard voor automatische montage. De reset begint na 3 seconden (instelbaar).
 
 ## Install info
 
@@ -1236,7 +1236,7 @@ onboarding-automatic_mounting-done-title = Montagerichtingen gekalibreerd.
 onboarding-automatic_mounting-done-description = Je montage-kalibratie is compleet!
 onboarding-automatic_mounting-done-restart = Terug naar start
 onboarding-automatic_mounting-mounting_reset-title = Montage-reset
-onboarding-automatic_mounting-mounting_reset-step-0 = 1. Ga staan in een "skie"-houding met gebogen benen, je bovenlichaam naar voren gekanteld en armen gebogen.
+onboarding-automatic_mounting-mounting_reset-step-0 = 1. Buig je knieën, leun met je bovenlichaam naar voren en buig je armen.
 onboarding-automatic_mounting-mounting_reset-step-1 = 2. Druk op de knop "Reset montage" en wacht 3 seconden voordat de montagerichtingen van de trackers opnieuw worden ingesteld.
 onboarding-automatic_mounting-mounting_reset-feet-step-0 = 1. Sta op je tenen met beide voeten naar voren gericht. Je kunt het ook zittend op een stoel doen.
 onboarding-automatic_mounting-mounting_reset-feet-step-1 = 2. Druk op de knop "Voetkalibratie" en wacht 3 seconden voordat de montageoriëntaties van de trackers gereset worden.

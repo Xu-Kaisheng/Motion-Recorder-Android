@@ -593,7 +593,7 @@ onboarding-reset_tutorial-2 =
     
     Paigaldamise lähtestamine aitab kaasa sellele, kuidas jälgijad teile tegelikult pannakse, nii et kui te neid kogemata liigutasite ja muutsite nende orientatsiooni suure summa võrra, aitab see.
     
-    Peate olema poosis, nagu suusatate, nagu see on näidatud automaatse paigaldamise viisardil, ja teil on 3-sekundiline viivitus (konfigureeritav), enne kui see käivitub.
+    Kõverdage põlvi ja kallutage ülakeha ettepoole, nagu on näidatud automaatse paigaldamise viisardis. Lähtestamine algab 3 sekundi pärast (viivitus on seadistatav).
 
 ## Install info
 
@@ -702,7 +702,7 @@ onboarding-automatic_mounting-done-title = Paigalduse pööre kalibreeritud.
 onboarding-automatic_mounting-done-description = Teie paigalduse kalibreerimine on valmis!
 onboarding-automatic_mounting-done-restart = Minge algusese
 onboarding-automatic_mounting-mounting_reset-title = Paigalduse lähtestamine
-onboarding-automatic_mounting-mounting_reset-step-0 = 1. Kükita suusaasendis, jalad kõverad, ülakeha kallutatud ettepoole ja käed kõverad.
+onboarding-automatic_mounting-mounting_reset-step-0 = 1. Kõverda põlvi, kalluta ülakeha ettepoole ja painuta käsi küünarnukist.
 onboarding-automatic_mounting-mounting_reset-step-1 = 2. Vajutage "Lähtesta Paigaldusasend" nuppu ja oodage 3 sekuntit ja jälgijate paigaldusasend lähtestatakse.
 onboarding-automatic_mounting-preparation-title = Ettevalmistus
 onboarding-automatic_mounting-put_trackers_on-title = Pange kõik jälgijad peale

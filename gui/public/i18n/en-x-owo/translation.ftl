@@ -777,7 +777,7 @@ onboarding-reset_tutorial-2 =
     
     meownting weset hewps on how the twackews awe actuawly put on u, so if you accidentawly move dem and change how dey awe owiented by a big ameownt, this wiwl hewp.
     
-    u need to be on pose wike you awe skiing wike it's shown on da Pawtomatic Meownting wizawd and you have a 3 second deway (configuwabwe) befowe it gets twiggewed.
+    bend yowo knees and wean fowwawd wike in da Pawtomatic Meownting wizawd. da weset stawts aftew a 3 second deway (configuwabwe).
 
 ## Install info
 
@@ -991,7 +991,7 @@ onboarding-automatic_mounting-done-title = mounting wowations cawibwated.
 onboarding-automatic_mounting-done-description = yowo meownting cawibwation is compwete!
 onboarding-automatic_mounting-done-restart = wetuwn to stawt
 onboarding-automatic_mounting-mounting_reset-title = meownting weset
-onboarding-automatic_mounting-mounting_reset-step-0 = 1. squawt in a "skiing" pose with yowo wegs bent, yowo upper body tilted fowwawds, and yowo awems bent.
+onboarding-automatic_mounting-mounting_reset-step-0 = 1. squawt a wittwe, wean fowwawd, and bend yowo ewbows.
 onboarding-automatic_mounting-mounting_reset-step-1 = 2. pwess the "weset meownting" button and wait fow 3 seconds befowe the twackaws' meownting wowations will weset.
 onboarding-automatic_mounting-preparation-title = pwepaiwation
 onboarding-automatic_mounting-put_trackers_on-title = put on yowo twackaws

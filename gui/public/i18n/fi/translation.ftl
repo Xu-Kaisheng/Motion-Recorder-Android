@@ -626,7 +626,7 @@ onboarding-reset_tutorial-2 =
     
     Asennuksen nollaus auttaa siinä, kuinka jäljittimet on todella asetettu sinulla, joten jos vahingossa siirsit ja muutit suuresti niiden suuntaa, tämä auttaa.
     
-    Sinun on oltava hiihto-asennossa, kuten on näytettynä Automaattisessa Asennuksessa ja sinulla on 3 sekunnin viive (muokattavissa), ennen kuin se käynnistyy.
+    Koukista polvia ja kallista ylävartaloa eteenpäin automaattisen asennuksen ohjeen mukaisesti. Nollaus käynnistyy 3 sekunnin kuluttua (viive on säädettävissä).
 
 ## Install info
 
@@ -809,7 +809,7 @@ onboarding-automatic_mounting-done-title = Asennuskierrokset kalibroitu.
 onboarding-automatic_mounting-done-description = Asennuskalibrointi on valmis!
 onboarding-automatic_mounting-done-restart = Yritä uudelleen
 onboarding-automatic_mounting-mounting_reset-title = Asennuksen Nollaus
-onboarding-automatic_mounting-mounting_reset-step-0 = 1. Kyykisty "hiihtoasentoon" siten, että jalat ovat koukussa, ylävartalo kallistettuna eteenpäin ja kädet koukussa.
+onboarding-automatic_mounting-mounting_reset-step-0 = 1. Koukista polvia, kallista ylävartaloa eteenpäin ja koukista kyynärpäitä.
 onboarding-automatic_mounting-mounting_reset-step-1 = 2. Paina "Nollaa Asennus" -painiketta ja odota 3 sekuntia, ennen kuin jäljittimien asennuskierrot nollautuvat.
 onboarding-automatic_mounting-preparation-title = Valmistelu
 onboarding-automatic_mounting-put_trackers_on-title = Laita jäljittimet päällesi

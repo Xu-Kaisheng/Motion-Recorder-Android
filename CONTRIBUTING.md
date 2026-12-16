@@ -1,4 +1,15 @@
-# Contributing to SlimeVR
+# 参与 Motion Recorder for Android
+
+请向本仓库的 `main` 分支提交 Pull Request。问题报告请注明 Android 版本、设备型号、固件协议、设备数量、连接方式、复现步骤及预期结果。分享日志前请阅读[隐私指南](SECURITY.md)。
+
+1. 参考[构建说明](GUIDE.md#构建)准备 Android、Gradle、pnpm 和 SolarXR 子模块。
+2. 修改解码或协议时提供合成数据测试，覆盖旧格式兼容、异常长度、多个传感器和时间顺序。新增 CSV 字段需同步[数据字典](tools/CAPTURE.md)。
+3. 运行 `python -m unittest discover -s tools`。改动应用或核心时执行 Android 构建和核心测试。在 PR 中列出实测结果，区分硬件测试和模拟输入。
+4. 使用中文概述提交内容，再分点说明主要功能和已知限制。提交前确认没有录制数据、真实设备标识、密钥和热点凭据。
+
+贡献遵循仓库的 MIT 或 Apache-2.0 双许可。如需向上游贡献，以下是 SlimeVR 上游开发指南。
+
+## Contributing to SlimeVR
 
 Please follow general contribution guidelines: [CONTRIBUTING.md](https://github.com/SlimeVR/.github/blob/main/profile/CONTRIBUTING.md).
 

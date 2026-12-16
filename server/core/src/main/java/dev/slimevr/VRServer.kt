@@ -19,6 +19,7 @@ import dev.slimevr.posestreamer.BVHRecorder
 import dev.slimevr.protocol.ProtocolAPI
 import dev.slimevr.protocol.rpc.TransactionInfo
 import dev.slimevr.protocol.rpc.settings.RPCSettingsHandler
+import dev.slimevr.recording.MotionCapture
 import dev.slimevr.reset.ResetHandler
 import dev.slimevr.reset.ResetTimerManager
 import dev.slimevr.reset.resetTimer
@@ -262,6 +263,7 @@ class VRServer @JvmOverloads constructor(
 				tracker.tick(fpsTimer.timePerFrame)
 			}
 			humanPoseManager.update()
+			MotionCapture.pose(humanPoseManager, trackers)
 			for (bridge in bridges) {
 				bridge.dataWrite()
 			}

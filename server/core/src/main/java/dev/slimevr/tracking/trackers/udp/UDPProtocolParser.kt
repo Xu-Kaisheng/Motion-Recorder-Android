@@ -5,6 +5,8 @@ import java.nio.ByteBuffer
 import java.nio.charset.StandardCharsets
 
 class UDPProtocolParser {
+	private val bundlePackets = ArrayList<UDPPacket>(128)
+
 	@Throws(IOException::class)
 	fun parse(buf: ByteBuffer, connection: UDPDevice?): Array<UDPPacket?> {
 		val packetId = buf.int
@@ -24,8 +26,10 @@ class UDPProtocolParser {
 		if (packetId == PACKET_BUNDLE) {
 			bundlePackets.clear()
 			while (buf.hasRemaining()) {
-				val bundlePacketLen = Math.min(buf.short.toInt(), buf.remaining())
+				if (buf.remaining() < 2) throw IOException("合包长度字段不完整")
+				val bundlePacketLen = buf.short.toInt() and 0xffff
 				if (bundlePacketLen == 0) continue
+				if (bundlePacketLen !in 4..buf.remaining()) throw IOException("子包长度无效")
 
 				val bundlePacketStart = buf.position()
 				val bundleBuf = buf.slice()
@@ -43,8 +47,9 @@ class UDPProtocolParser {
 		} else if (packetId == PACKET_BUNDLE_COMPACT) {
 			bundlePackets.clear()
 			while (buf.hasRemaining()) {
-				val bundlePacketLen = Math.min(buf.get().toUByte().toInt(), buf.remaining()) // 1 byte
+				val bundlePacketLen = buf.get().toUByte().toInt() // 1 byte
 				if (bundlePacketLen == 0) continue
+				if (bundlePacketLen > buf.remaining()) throw IOException("压缩子包长度无效")
 
 				val bundlePacketStart = buf.position()
 				val bundleBuf = buf.slice()
@@ -159,7 +164,6 @@ class UDPProtocolParser {
 		const val PACKET_BUNDLE_COMPACT = 101
 		const val PACKET_PROTOCOL_CHANGE = 200
 		private val HANDSHAKE_BUFFER = ByteArray(64)
-		private val bundlePackets = ArrayList<UDPPacket>(128)
 
 		init {
 			HANDSHAKE_BUFFER[0] = 3

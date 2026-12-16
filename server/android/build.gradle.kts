@@ -155,7 +155,7 @@ android {
 	defaultConfig {
 
 		// Uniquely identifies the package for publishing.
-		applicationId = "dev.slimevr.server.android"
+		applicationId = "io.github.xukaisheng.motionrecorder"
 
 		// Defines the minimum API level required to run the app.
 		minSdk = 26

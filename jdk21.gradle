@@ -1,0 +1,12 @@
+// 使用 JDK 21 构建并保留 Java 17 目标。
+gradle.beforeProject { p ->
+    if (p.path in [':server:core', ':server:android', ':server:desktop']) {
+        p.afterEvaluate {
+            p.java.toolchain.languageVersion.set(JavaLanguageVersion.of(21))
+            p.tasks.withType(JavaCompile).configureEach {
+                sourceCompatibility = '17'
+                targetCompatibility = '17'
+            }
+        }
+    }
+}

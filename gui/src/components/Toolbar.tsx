@@ -65,9 +65,6 @@ function BasicResetButton(options: UseResetOptions & { customName?: string }) {
 
   const name = options.customName || resetName;
 
-  const skiReset =
-    options.type === ResetType.Mounting && options.group === 'default';
-
   return (
     <Tooltip
       disabled={!error && isMd}
@@ -100,8 +97,7 @@ function BasicResetButton(options: UseResetOptions & { customName?: string }) {
       >
         <div
           className={classNames({
-            'animate-spin-ccw': !skiReset && status === 'finished',
-            'animate-skiing': skiReset && status === 'finished',
+            'animate-spin-ccw': status === 'finished',
             'opacity-0': status === 'counting',
           })}
           style={{

@@ -6,6 +6,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.hardware.usb.UsbManager
+import android.os.Handler
+import android.os.HandlerThread
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.hoho.android.usbserial.driver.UsbSerialDriver
@@ -13,12 +15,12 @@ import com.hoho.android.usbserial.driver.UsbSerialPort
 import com.hoho.android.usbserial.driver.UsbSerialProber
 import com.hoho.android.usbserial.util.SerialInputOutputManager
 import dev.slimevr.serial.SerialHandler
+import dev.slimevr.serial.SerialLines
 import dev.slimevr.serial.SerialListener
+import dev.slimevr.serial.TrackerSerial
 import dev.slimevr.tracking.trackers.hid.HIDCommon
 import io.eiren.util.logging.LogManager
 import java.io.IOException
-import java.nio.ByteBuffer
-import java.nio.charset.StandardCharsets
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.stream.Stream
 import kotlin.streams.asSequence
@@ -38,18 +40,19 @@ class SerialPortWrapper(val port: UsbSerialPort) : SlimeSerialPort() {
 		get() = port.device.productId
 }
 
-class AndroidSerialHandler(val activity: AppCompatActivity) :
-	SerialHandler(),
-	SerialInputOutputManager.Listener {
+class AndroidSerialHandler(activity: AppCompatActivity) : SerialHandler() {
 
+	private val context = activity.applicationContext
+	private val usbEvents = HandlerThread("SlimeVR USB events").apply { start() }
 	private var usbIoManager: SerialInputOutputManager? = null
 
 	private val listeners: MutableList<SerialListener> = CopyOnWriteArrayList()
 	private var lastKnownPorts = setOf<SerialPortWrapper>()
-	private val manager = activity.getSystemService(Context.USB_SERVICE) as UsbManager
+	private val manager = context.getSystemService(Context.USB_SERVICE) as UsbManager
+	@Volatile
 	private var currentPort: SerialPortWrapper? = null
 	private var requestingPermission: String = ""
-	private var readBuffer: StringBuilder = StringBuilder(1024)
+	private var pendingPort: String? = null
 
 	override val isConnected: Boolean
 		get() = currentPort?.port?.isOpen ?: false
@@ -69,11 +72,7 @@ class AndroidSerialHandler(val activity: AppCompatActivity) :
 					detectNewPorts()
 				}
 
-				ACTION_USB_PERMISSION -> {
-					// TODO: We can probably receive this event in the server to avoid
-					//  polling, but for now we can just ignore it. (Note: This event is
-					//  not currently registered, so it will never fire.)
-				}
+				ACTION_USB_PERMISSION -> onPermissionResult(intent.getStringExtra(EXTRA_PORT))
 			}
 		}
 	}
@@ -81,12 +80,15 @@ class AndroidSerialHandler(val activity: AppCompatActivity) :
 	init {
 		val intentFilter = IntentFilter(UsbManager.ACTION_USB_DEVICE_ATTACHED)
 		intentFilter.addAction(UsbManager.ACTION_USB_DEVICE_DETACHED)
+		intentFilter.addAction(ACTION_USB_PERMISSION)
 
 		// Listen for USB device attach/detach
 		ContextCompat.registerReceiver(
-			activity,
+			context,
 			usbReceiver,
 			intentFilter,
+			null,
+			Handler(usbEvents.looper),
 			ContextCompat.RECEIVER_NOT_EXPORTED,
 		)
 
@@ -95,6 +97,22 @@ class AndroidSerialHandler(val activity: AppCompatActivity) :
 	}
 
 	private fun getPorts(): List<UsbSerialDriver> = UsbSerialProber.getDefaultProber().findAllDrivers(manager)
+
+	@Synchronized
+	private fun onPermissionResult(port: String?) {
+		if (port == null || port != requestingPermission) return
+		// 不依赖系统向不可变 PendingIntent 追加数据。拒绝后直到重新插拔才再次弹窗。
+		val device = manager.deviceList[port] ?: return
+		if (!manager.hasPermission(device)) return
+		requestingPermission = ""
+		if (port == pendingPort && !isConnected) {
+			try {
+				openSerial(port, false, false)
+			} catch (e: Exception) {
+				LogManager.warning("[SerialHandler] Cannot open USB device after permission grant", e)
+			}
+		}
+	}
 
 	private fun onNewDevice(port: SerialPortWrapper) {
 		// If we missed clearing this on disconnect/close, clear it on discovery
@@ -121,19 +139,21 @@ class AndroidSerialHandler(val activity: AppCompatActivity) :
 
 		// If this port is still open for whatever reason, close it
 		if (port.port.isOpen) {
-			port.port.close()
+			runCatching { port.port.close() }
 		}
 
 		LogManager.info("[SerialHandler] Device removed: ${port.descriptivePortName}")
 		listeners.forEach { it.onSerialDeviceDeleted(port) }
 	}
 
+	@Synchronized
 	private fun detectNewPorts() {
-		val addDifferences = knownPorts.asSequence() - lastKnownPorts
-		val delDifferences = lastKnownPorts - knownPorts.asSequence().toSet()
-		lastKnownPorts = knownPorts.asSequence().toSet()
-		addDifferences.forEach { onNewDevice(it) }
+		val ports = knownPorts.asSequence().toSet()
+		val addDifferences = ports - lastKnownPorts
+		val delDifferences = lastKnownPorts - ports
+		lastKnownPorts = ports
 		delDifferences.forEach { onDeviceDel(it) }
+		addDifferences.forEach { onNewDevice(it) }
 	}
 
 	override fun addListener(channel: SerialListener) {
@@ -180,12 +200,14 @@ class AndroidSerialHandler(val activity: AppCompatActivity) :
 		)
 
 		if (!manager.hasPermission(newPort.port.device)) {
-			val flags = PendingIntent.FLAG_IMMUTABLE
+			pendingPort = newPort.portLocation
 			val usbPermissionIntent = PendingIntent.getBroadcast(
-				activity,
-				0,
-				Intent(ACTION_USB_PERMISSION),
-				flags,
+				context,
+				newPort.port.device.deviceId,
+				Intent(ACTION_USB_PERMISSION)
+					.setPackage(context.packageName)
+					.putExtra(EXTRA_PORT, newPort.portLocation),
+				PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
 			)
 			if (requestingPermission != newPort.portLocation) {
 				LogManager.info("[SerialHandler] Requesting permission for ${newPort.portLocation}")
@@ -202,6 +224,7 @@ class AndroidSerialHandler(val activity: AppCompatActivity) :
 
 		// If we have permission, we aren't requesting anymore
 		requestingPermission = ""
+		pendingPort = null
 
 		val connection = manager.openDevice(newPort.port.device)
 		if (connection == null) {
@@ -210,27 +233,35 @@ class AndroidSerialHandler(val activity: AppCompatActivity) :
 			)
 			return false
 		}
-		newPort.port.open(connection)
-		newPort.port.setParameters(115200, 8, 1, UsbSerialPort.PARITY_NONE)
-		usbIoManager = SerialInputOutputManager(newPort.port, this).apply {
-			start()
+		try {
+			newPort.port.open(connection)
+			newPort.port.setParameters(115200, 8, 1, UsbSerialPort.PARITY_NONE)
+			currentPort = newPort
+			usbIoManager = SerialInputOutputManager(newPort.port, PortListener(newPort))
+			usbIoManager?.start()
+		} catch (e: Exception) {
+			LogManager.warning("[SerialHandler] Failed to initialize USB serial port", e)
+			if (currentPort === newPort) closeSerial()
+			if (newPort.port.isOpen) runCatching { newPort.port.close() }
+			connection.close()
+			return false
 		}
 		listeners.forEach { it.onSerialConnected(newPort) }
-		currentPort = newPort
 		LogManager.info("[SerialHandler] Serial port ${newPort.descriptivePortName} is open")
 		return true
 	}
 
 	@Synchronized
-	private fun writeSerial(serialText: String, print: Boolean = false) {
+	private fun writeSerial(serialText: String): Boolean {
+		val port = currentPort?.port ?: return false
 		try {
-			currentPort?.port?.write("${serialText}\n".toByteArray(), 0)
-			if (print) {
-				addLog("-> $serialText\n")
-			}
+			port.write("${serialText}\n".toByteArray(), 1000)
+			return true
 		} catch (e: IOException) {
 			addLog("[!] Serial error: ${e.message}\n")
 			LogManager.warning("[SerialHandler] Serial port write error", e)
+			closeSerial()
+			return false
 		}
 	}
 
@@ -254,25 +285,25 @@ class AndroidSerialHandler(val activity: AppCompatActivity) :
 		writeSerial(command)
 	}
 
+	@Synchronized
 	override fun closeSerial() {
+		pendingPort = null
+		val port = currentPort ?: return
+		currentPort = null
+		usbIoManager?.stop()
+		usbIoManager = null
 		try {
-			if (isConnected) {
-				currentPort?.port?.close()
-			}
-			listeners.forEach { it.onSerialDisconnected() }
+			if (port.port.isOpen) port.port.close()
 			LogManager.info(
-				"[SerialHandler] Port ${currentPort?.descriptivePortName} closed okay",
+				"[SerialHandler] Port ${port.descriptivePortName} closed okay",
 			)
-			usbIoManager?.stop()
-			usbIoManager = null
-			currentPort = null
-			requestingPermission = ""
-			readBuffer.clear()
 		} catch (e: Exception) {
 			LogManager.warning(
-				"[SerialHandler] Error closing port ${currentPort?.descriptivePortName}",
+				"[SerialHandler] Error closing port ${port.descriptivePortName}",
 				e,
 			)
+		} finally {
+			listeners.forEach { it.onSerialDisconnected() }
 		}
 	}
 
@@ -282,8 +313,12 @@ class AndroidSerialHandler(val activity: AppCompatActivity) :
 
 	@Synchronized
 	override fun setWifi(ssid: String, passwd: String) {
-		writeSerial("SET WIFI \"${ssid}\" \"${passwd}\"")
-		addLog("-> SET WIFI \"$ssid\" \"${passwd.replace(".".toRegex(), "*")}\"\n")
+		val command = TrackerSerial.wifiCommand(ssid, passwd)
+		if (command == null) {
+			addLog("[!] SSID 应为 1–32 字节，密码最多 64 字节。\n")
+		} else if (writeSerial(command)) {
+			addLog("-> SET WIFI ***\n")
+		}
 	}
 
 	override fun getCurrentPort(): SlimeSerialPort? = this.currentPort
@@ -293,23 +328,31 @@ class AndroidSerialHandler(val activity: AppCompatActivity) :
 		listeners.forEach { it.onSerialLog(str, server) }
 	}
 
-	override fun onNewData(data: ByteArray?) {
-		if (data != null) {
+	private inner class PortListener(private val source: SerialPortWrapper) : SerialInputOutputManager.Listener {
+		private val lines = SerialLines()
+
+		override fun onNewData(data: ByteArray) {
 			// Collect serial in a buffer until newline (or character limit)
 			// This is somewhat of a workaround for Android serial buffer being smaller
 			//  than on desktop, so we don't read full lines and it causes parsing issues
-			readBuffer.append(StandardCharsets.UTF_8.decode(ByteBuffer.wrap(data)))
+			lines.receive(data) { line ->
+				synchronized(this@AndroidSerialHandler) {
+					if (currentPort === source) addLog(line, false)
+				}
+			}
+		}
 
-			if (readBuffer.contains('\n') || readBuffer.length >= 1024) {
-				addLog(readBuffer.toString(), false)
-				readBuffer.clear()
+		override fun onRunError(e: Exception) {
+			synchronized(this@AndroidSerialHandler) {
+				if (currentPort !== source) return
+				LogManager.warning("[SerialHandler] USB serial disconnected", e)
+				closeSerial()
 			}
 		}
 	}
 
-	override fun onRunError(e: java.lang.Exception?) {}
-
 	companion object {
 		private const val ACTION_USB_PERMISSION = "dev.slimevr.USB_PERMISSION"
+		private const val EXTRA_PORT = "port"
 	}
 }

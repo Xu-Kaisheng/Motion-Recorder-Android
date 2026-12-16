@@ -945,7 +945,7 @@ onboarding-reset_tutorial-2 =
     
     Il ripristino del posizionamento aiuta a determinare come i tracker vengono effettivamente posizionati su di te, quindi se li hai spostati accidentalmente e hai cambiato il modo in cui sono orientati di una grande quantità, questo aiuterà.
     
-    Devi essere in posa come se stessi sciando come mostrato nella procedura guidata di posizionamento automatico e ha un ritardo di 3 secondi (configurabile) prima che venga attivato.
+    Piega le ginocchia e inclina il busto in avanti come mostrato nella procedura guidata di posizionamento automatico. Il ripristino inizia dopo 3 secondi (tempo regolabile).
 
 ## Install info
 
@@ -1170,7 +1170,7 @@ onboarding-automatic_mounting-done-title = Rotazione delle posizioni di montaggi
 onboarding-automatic_mounting-done-description = La calibrazione della posizione é completa!
 onboarding-automatic_mounting-done-restart = Torna all'inizio
 onboarding-automatic_mounting-mounting_reset-title = Ripristino del posizionamento
-onboarding-automatic_mounting-mounting_reset-step-0 = 1. Piegati come per sciare: con le gambe leggermente piegate e unite, la parte superiore del corpo inclinata in avanti e le braccia piegate.
+onboarding-automatic_mounting-mounting_reset-step-0 = 1. Piega leggermente le ginocchia, inclina il busto in avanti e piega i gomiti.
 onboarding-automatic_mounting-mounting_reset-step-1 = 2. Premere il pulsante "Ripristino del posizionamento" e attendere 3 secondi prima che le rotazioni delle posizioni di montaggio dei tracker vengano ripristinate.
 onboarding-automatic_mounting-preparation-title = Preparazione
 onboarding-automatic_mounting-preparation-v2-step-0 = 1. Premi il pulsante "Ripristino completo".

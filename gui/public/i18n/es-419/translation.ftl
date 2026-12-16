@@ -1057,7 +1057,7 @@ onboarding-reset_tutorial-2 =
 
     El reinicio de montura ayuda en como tus sensores están puestos en tu cuerpo, ya que si los movistes o cambiaste para donde están orientados bastante, esto debería de ayudar.
 
-    Requiere que estas en una pose como que estás esquiando, como se muestra en el tutorial de montura automática y tenes un retraso de 3 segundos (configurable) antes de que actualmente suceda.
+    Flexiona las rodillas e inclina el torso hacia adelante como se muestra en el tutorial de montura automática. El reinicio se activa tras 3 segundos (configurable).
 
 ## Install info
 
@@ -1287,7 +1287,7 @@ onboarding-automatic_mounting-done-title = Ubicación de monturas calibradas.
 onboarding-automatic_mounting-done-description = ¡Tu calibración de monturas está completa!
 onboarding-automatic_mounting-done-restart = Volver al inicio
 onboarding-automatic_mounting-mounting_reset-title = Reinicio de montura
-onboarding-automatic_mounting-mounting_reset-step-0 = 1. Arrodíllate en una posición de «esquiar» con tus piernas dobladas, la parte superior de tu cuerpo inclinada hacia adelante, y tus brazos doblados.
+onboarding-automatic_mounting-mounting_reset-step-0 = 1. Flexiona las rodillas, inclina el torso hacia adelante y dobla los codos.
 onboarding-automatic_mounting-mounting_reset-step-1 = 2. Presiona el botón «Reinicio de montura» y espera 3 segundos hasta que se reinicie la montura.
 onboarding-automatic_mounting-mounting_reset-feet-step-0 = 1. Párate de puntillas con ambos pies apuntando hacia el frente. Alternativamente puedes hacerlo sentándote en una silla.
 onboarding-automatic_mounting-mounting_reset-feet-step-1 = 2. Presiona el botón "Calibración de pies" y espera por 3 segundos hasta que la orientación de los trackers se reinicie.

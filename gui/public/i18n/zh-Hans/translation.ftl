@@ -654,7 +654,7 @@ settings-general-fk_settings-reset_settings-reset_hmd_pitch-description = 在进
 settings-general-fk_settings-reset_settings-reset_hmd_pitch = 重置头显俯仰
 settings-general-fk_settings-arm_fk-reset_mode-description = 更改佩戴重置时使用的手臂姿势。
 settings-general-fk_settings-arm_fk-back = 向后弯折
-settings-general-fk_settings-arm_fk-back-description = 默认，重置时大臂向后，小臂向前，类似滑雪。
+settings-general-fk_settings-arm_fk-back-description = 默认，重置时大臂向后，小臂向前。
 settings-general-fk_settings-arm_fk-tpose_up = T-pose（抬起）
 settings-general-fk_settings-arm_fk-tpose_up-description = 完整重置时手臂垂下，呈立正姿势；佩戴重置时手臂向两侧伸平。
 settings-general-fk_settings-arm_fk-tpose_down = T-pose（放下）
@@ -1040,7 +1040,7 @@ onboarding-reset_tutorial-2 =
     
     佩戴重置能对追踪器实际的配戴方式进行调整，所以如果你不小心移动了追踪器并将它们的佩戴方向改变了很多，这个功能将有所帮助。
     
-    你需要摆出一个像滑雪那样的姿势，就像在运行自动设置佩戴向导时做的那样，在重置实际发生前有 3 秒延迟（可配置）。
+    按自动设置佩戴向导中的示范，屈膝半蹲，上身前倾，双臂弯曲。敲击后 3 秒开始重置，延迟时间可在设置中调整。
 
 ## Install info
 
@@ -1260,7 +1260,7 @@ onboarding-automatic_mounting-done-title = 佩戴方向已校准。
 onboarding-automatic_mounting-done-description = 你的佩戴方向校准完成！
 onboarding-automatic_mounting-done-restart = 再试一次
 onboarding-automatic_mounting-mounting_reset-title = 佩戴重置
-onboarding-automatic_mounting-mounting_reset-step-0 = 1. 双腿弯曲以滑雪的姿势蹲下，上身向前倾斜，手臂弯曲。
+onboarding-automatic_mounting-mounting_reset-step-0 = 1. 屈膝半蹲，上身前倾，双臂弯曲。
 onboarding-automatic_mounting-mounting_reset-step-1 = 按下佩戴重置按钮并等待 3 秒钟，然后追踪器的佩戴方向将被重置。
 onboarding-automatic_mounting-mounting_reset-feet-step-0 = 1. 双脚朝前，踮起脚尖站立。或者，您也可以坐在椅子上完成这个动作。
 onboarding-automatic_mounting-mounting_reset-feet-step-1 = 2. 点击“脚部校准”按钮并等待 3 秒，追踪器的佩戴方向将会重置。

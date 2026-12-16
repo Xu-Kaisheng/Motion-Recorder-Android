@@ -942,7 +942,7 @@ onboarding-reset_tutorial-2 =
     
     El restablecimiento de montura ayuda en cómo los trackers están realmente colocados en ti, así que si accidentalmente los moviste y cambiaste su orientación por una gran cantidad, esto ayudará.
     
-    Necesitas estar en una pose como si estuvieras esquiando como se muestra en el asistente de montaje automático y tienes un retraso de 3 segundos (configurable) antes de que se active.
+    Flexiona las rodillas e inclina el torso hacia delante como se muestra en el asistente de montaje automático. El restablecimiento se activa tras 3 segundos (configurable).
 
 ## Install info
 
@@ -1167,7 +1167,7 @@ onboarding-automatic_mounting-done-title = Posiciones de monturas calibradas.
 onboarding-automatic_mounting-done-description = ¡Su calibración de montura está completa!
 onboarding-automatic_mounting-done-restart = Volver a intentarlo
 onboarding-automatic_mounting-mounting_reset-title = Reinicio de montura
-onboarding-automatic_mounting-mounting_reset-step-0 = 1. Ponte en cuclillas en postura de "esquí" con las piernas dobladas, la parte superior del cuerpo inclinada hacia adelante y los brazos doblados.
+onboarding-automatic_mounting-mounting_reset-step-0 = 1. Flexiona las rodillas, inclina el torso hacia delante y dobla los codos.
 onboarding-automatic_mounting-mounting_reset-step-1 = 2. Presiona el botón "Restablecer montaje" y espera 3 segundos antes de que se restablezcan las orientaciones de montaje de los trackers.
 onboarding-automatic_mounting-preparation-title = Preparación
 onboarding-automatic_mounting-preparation-v2-step-0 = 1. Presione el botón de "Reinicio completo".

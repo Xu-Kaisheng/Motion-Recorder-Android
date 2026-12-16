@@ -387,7 +387,7 @@ const stepContentLookup: Record<
           <img
             src="/images/mounting-reset-pose.webp"
             className="h-44"
-            alt="mounting reset ski pose"
+            alt="Body calibration pose with knees bent and torso leaning forward"
           />
         </div>
         <div className="flex justify-between sm:items-center gap-1 flex-col sm:flex-row">
@@ -416,14 +416,14 @@ const stepContentLookup: Record<
             <img
               src="/images/mounting/MountingFeets.webp"
               className="h-44 object-contain"
-              alt="mounting reset ski pose"
+              alt="Foot calibration pose from the front"
             />
           </div>
           <div className="flex flex-col bg-background-80 rounded-md w-full">
             <img
               src="/images/mounting/MountingFeetsSide.webp"
               className="h-44 object-contain"
-              alt="mounting reset ski pose"
+              alt="Foot calibration pose from the side"
             />
           </div>
         </div>

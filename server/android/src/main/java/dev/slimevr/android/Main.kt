@@ -16,6 +16,7 @@ import java.io.File
 import kotlin.concurrent.thread
 import kotlin.system.exitProcess
 
+@Volatile
 lateinit var vrServer: VRServer
 	private set
 val vrServerInitialized: Boolean
@@ -42,6 +43,7 @@ fun startVRServer(activity: AppCompatActivity) {
 					val lock = wifi.createMulticastLock("slimevr-jmdns-multicast-lock")
 					lock.setReferenceCounted(true)
 					lock.acquire()
+					lock
 				},
 			)
 			vrServer.start()

@@ -660,7 +660,7 @@ settings-general-fk_settings-reset_settings-reset_hmd_pitch-description = 進行
 settings-general-fk_settings-reset_settings-reset_hmd_pitch = 重置頭戴顯示器仰角
 settings-general-fk_settings-arm_fk-reset_mode-description = 更改配戴重置時，手臂需要做出的姿勢。
 settings-general-fk_settings-arm_fk-back = 向後彎折
-settings-general-fk_settings-arm_fk-back-description = 預設模式，重置時手肘朝後，前臂向前，類似滑雪。
+settings-general-fk_settings-arm_fk-back-description = 預設模式，重置時手肘朝後，前臂向前。
 settings-general-fk_settings-arm_fk-tpose_up = T-pose（抬起）
 settings-general-fk_settings-arm_fk-tpose_up-description = 完整重置時手臂向下，呈立正姿勢；配戴重置時手臂向兩側伸平。
 settings-general-fk_settings-arm_fk-tpose_down = T-pose（放下）
@@ -1006,7 +1006,7 @@ onboarding-reset_tutorial-2 =
     
     配戴重置能對追蹤器實際的配戴方式進行調整，因此若你不小心移動到追蹤器，或是大幅度的變更配戴方向，這個功能會有所幫助。
     
-    做此校正時需要進行滑雪姿勢，如自動配戴校正的畫面所示。在觸發 3 秒後（可修改）才會真正進行重置。
+    依照自動配戴校正畫面的示範，屈膝半蹲，上半身前傾，雙臂彎曲。敲擊後 3 秒開始重置，延遲時間可在設定中調整。
 
 ## Install info
 
@@ -1222,7 +1222,7 @@ onboarding-automatic_mounting-done-title = 配戴方向已校正。
 onboarding-automatic_mounting-done-description = 你的配戴方向校準完成！
 onboarding-automatic_mounting-done-restart = 再試一次
 onboarding-automatic_mounting-mounting_reset-title = 配戴重置
-onboarding-automatic_mounting-mounting_reset-step-0 = 1. 雙腿彎曲以滑雪的姿勢蹲下，上身向前傾斜，手臂彎曲。
+onboarding-automatic_mounting-mounting_reset-step-0 = 1. 屈膝半蹲，上半身前傾，雙臂彎曲。
 onboarding-automatic_mounting-mounting_reset-step-1 = 2. 按下「配戴重置」按鈕並等待 3 秒鐘，追蹤器的配戴方向將被重置。
 onboarding-automatic_mounting-mounting_reset-feet-step-0 = 1. 以腳尖站立，雙腳朝前。你也能坐在椅子上進行。
 onboarding-automatic_mounting-mounting_reset-feet-step-1 = 2. 按下「腳部校正」按鈕並等待 3 秒鐘，追蹤器的配戴方向將被重置。

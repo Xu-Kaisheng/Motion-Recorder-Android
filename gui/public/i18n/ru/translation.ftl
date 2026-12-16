@@ -955,7 +955,7 @@ onboarding-reset_tutorial-2 =
     
     Сброс крепления помогает узнать, как на самом деле на вас надеты трекеры, поэтому, если вы случайно переместили их и сильно изменили их ориентацию, это поможет.
     
-    Вы должны быть в позе, как будто вы катаетесь на лыжах, как показано в мастере автоматического монтажа крепления, и у вас есть 3-секундная задержка (настраиваемая) перед тем, как она сработает.
+    Слегка присядьте и наклоните корпус вперёд, как показано в мастере автоматической настройки креплений. Сброс начнётся через 3 секунды (задержку можно изменить).
 
 ## Install info
 
@@ -1185,7 +1185,7 @@ onboarding-automatic_mounting-done-title = Привязка поворотов �
 onboarding-automatic_mounting-done-description = Калибровка вашей привязки завершена!
 onboarding-automatic_mounting-done-restart = Вернуться к началу
 onboarding-automatic_mounting-mounting_reset-title = Сброс крепления
-onboarding-automatic_mounting-mounting_reset-step-0 = 1. Присядьте в позу "лыжника", согнув ноги, наклонив верхнюю часть тела вперед и согнув руки.
+onboarding-automatic_mounting-mounting_reset-step-0 = 1. Слегка присядьте, наклоните корпус вперёд и согните руки в локтях.
 onboarding-automatic_mounting-mounting_reset-step-1 = 2. Нажмите кнопку "Сброс крепления" и подождите 3 секунды, прежде чем установочные повороты трекеров будут сброшены.
 onboarding-automatic_mounting-preparation-title = Подготовка
 onboarding-automatic_mounting-preparation-v2-step-0 = 1. Нажмите кнопку "Полный сброс"

@@ -5,20 +5,17 @@ import dev.slimevr.NetworkProtocol
 import dev.slimevr.VRServer
 import dev.slimevr.config.config
 import dev.slimevr.protocol.rpc.MAG_TIMEOUT
+import dev.slimevr.recording.MotionCapture
 import dev.slimevr.tracking.trackers.*
-import io.eiren.util.Util
 import io.eiren.util.collections.FastList
 import io.eiren.util.logging.LogManager
 import io.github.axisangles.ktmath.Quaternion
 import io.github.axisangles.ktmath.Quaternion.Companion.fromRotationVector
 import kotlinx.coroutines.*
 import solarxr_protocol.rpc.ResetType
-import java.net.DatagramPacket
-import java.net.DatagramSocket
 import java.net.InetSocketAddress
 import java.net.NetworkInterface
 import java.net.SocketAddress
-import java.net.SocketTimeoutException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.*
@@ -53,17 +50,20 @@ class TrackersUDPServer(private val port: Int, name: String, private val tracker
 	private val parser = UDPProtocolParser()
 
 	// 1500 is a common network MTU. 1472 is the maximum size of a UDP packet (1500 - 20 for IPv4 header - 8 for UDP header)
-	private val rcvBuffer = ByteArray(1500 - 20 - 8)
-	private val bb = ByteBuffer.wrap(rcvBuffer).order(ByteOrder.BIG_ENDIAN)
+	private val bb = ByteBuffer.allocate(TrackerTransport.MAX_PACKET_SIZE).order(ByteOrder.BIG_ENDIAN)
 
 	// Gets initialized in this.run()
-	private lateinit var socket: DatagramSocket
+	private lateinit var transport: TrackerTransport
 	private var lastKeepup = System.currentTimeMillis()
 
-	private fun setUpNewConnection(handshakePacket: DatagramPacket, handshake: UDPPacket3Handshake) {
-		LogManager.info("[TrackerServer] Handshake received from ${handshakePacket.address}:${handshakePacket.port}")
-		val addr = handshakePacket.address
-		val socketAddr = handshakePacket.socketAddress
+	private fun setUpNewConnection(socketAddr: SocketAddress, handshake: UDPPacket3Handshake) {
+		LogManager.info("[TrackerServer] Handshake received from $socketAddr")
+		val stream = socketAddr as? TcpTracker
+		val addr = (stream?.remote ?: socketAddr as InetSocketAddress).address
+		if (stream != null && handshake.macString == null) {
+			stream.close()
+			return
+		}
 
 		// Check if it's a known device
 		VRServer.instance.configManager.vrConfig.let { vrConfig ->
@@ -71,15 +71,35 @@ class TrackersUDPServer(private val port: Int, name: String, private val tracker
 			val mac = handshake.macString ?: return@let
 
 			VRServer.instance.handshakeHandler.sendUnknownHandshake(mac)
+			stream?.close()
 			return
 		}
 
 		// Get a connection either by an existing one, or by creating a new one
 		val connection: UDPDevice = synchronized(connections) {
-			connectionsByMAC[handshake.macString]?.apply {
+			// 不允许新连接抢占在线设备，或以相同的连接切换到其他设备身份。
+			val existing = connectionsByAddress[socketAddr]
+			val byMac = connectionsByMAC[handshake.macString]
+			if (byMac != null && byMac.address != socketAddr && !byMac.timedOut &&
+				(byMac.address as? TcpTracker)?.isOpen != false
+			) {
+				stream?.close()
+				return
+			}
+			if (existing != null && existing.hardwareIdentifier != (handshake.macString ?: addr.hostAddress)) {
+				if (stream != null || !existing.timedOut || handshake.macString == null) {
+					stream?.close()
+					return
+				}
+				// 热点可能把离线设备的 IP 重新分配给另一台已配对设备。
+				connectionsByAddress.remove(socketAddr)
+				queues.keys.filter { it.first == socketAddr }.forEach { queues.remove(it) }
+			}
+			byMac?.apply {
 				// Look for an existing connection by the MAC address and update the
 				// connection information
-				connectionsByAddress.remove(address)
+				if (address !== stream) (address as? TcpTracker)?.close()
+				connectionsByAddress.remove(address, this)
 				address = socketAddr
 				lastPacketNumber = 0
 				ipAddress = addr
@@ -188,10 +208,16 @@ class TrackersUDPServer(private val port: Int, name: String, private val tracker
 			connection
 		}
 		connection.firmwareFeatures = FirmwareFeatures()
+		connection.lastPacket = System.currentTimeMillis()
+		connection.timedOut = false
+		if (stream != null) {
+			stream.paired = true
+			return
+		}
 		bb.limit(bb.capacity())
 		bb.rewind()
 		parser.writeHandshakeResponse(bb, connection)
-		socket.send(DatagramPacket(rcvBuffer, bb.position(), connection.address))
+		transport.send(connection.address, bb)
 	}
 
 	private val mainScope = CoroutineScope(SupervisorJob())
@@ -290,19 +316,44 @@ class TrackersUDPServer(private val port: Int, name: String, private val tracker
 		bb.limit(bb.capacity())
 		bb.rewind()
 		parser.write(bb, null, packet)
-		socket.send(DatagramPacket(rcvBuffer, bb.position(), device.address))
+		transport.send(device.address, bb)
+	}
+
+	private fun receivePacket(from: SocketAddress, data: ByteBuffer) {
+		if (data.remaining() < 12) return
+		if (from is InetSocketAddress && transport.isDiscovery(from, data)) {
+			if (transport.tcpPort == null) return
+			bb.clear()
+			parser.writeHandshakeResponse(bb, null)
+			transport.send(from, bb)
+			return
+		}
+		val connection = synchronized(connections) { connectionsByAddress[from] }
+		val handshake = data.getInt(0) == UDPProtocolParser.PACKET_HANDSHAKE
+		if (connection == null && !handshake) {
+			(from as? TcpTracker)?.close()
+			return
+		}
+		if (connection != null && !handshake) {
+			// 保留合包原貌、调试包和迟到的样本，解算器仍按自身规则过滤重复或乱序数据。
+			MotionCapture.packet(connection.hardwareIdentifier, data)
+			data.rewind()
+		}
+		for (packet in parser.parse(data, connection)) {
+			if (packet == null || (packet is UDPPacket3Handshake && !handshake)) continue
+			processPacket(from, packet, connection)
+		}
 	}
 
 	override fun run() {
 		val serialBuffer2 = StringBuilder()
 		try {
-			socket = DatagramSocket(port)
+			transport = TrackerTransport(::receivePacket)
+			transport.bind(port)
 			var prevPacketTime = System.currentTimeMillis()
-			socket.soTimeout = 250
-			while (true) {
-				var received: DatagramPacket? = null
+			while (!isInterrupted) {
 				try {
-					val hasActiveTrackers = connections.any { it.trackers.size > 0 }
+					val hasActiveTrackers = synchronized(connections) { connections.any { it.trackers.size > 0 } }
 					if (!hasActiveTrackers) {
 						val discoveryPacketTime = System.currentTimeMillis()
 						if (discoveryPacketTime - prevPacketTime >= 2000) {
@@ -310,25 +361,18 @@ class TrackersUDPServer(private val port: Int, name: String, private val tracker
 								bb.limit(bb.capacity())
 								bb.rewind()
 								parser.write(bb, null, UDPPacket0Heartbeat)
-								socket.send(DatagramPacket(rcvBuffer, bb.position(), addr))
+								transport.send(addr, bb)
 							}
 							prevPacketTime = discoveryPacketTime
 						}
 					}
-					received = DatagramPacket(rcvBuffer, rcvBuffer.size)
-					socket.receive(received)
-					bb.limit(received.length)
-					bb.rewind()
-					val connection = synchronized(connections) { connectionsByAddress[received.socketAddress] }
-					parser.parse(bb, connection)
-						.filterNotNull()
-						.forEach { processPacket(received, it, connection) }
+					transport.poll()
 
 					queues.forEach { (t, p) ->
 						val q = p.firstOrNull() ?: return@forEach
 						if (q.ran) return@forEach
 
-						val device = connectionsByAddress[t.first] ?: run {
+						val device = synchronized(connections) { connectionsByAddress[t.first] } ?: run {
 							p.removeFirst()
 							LogManager.info("[TrackerServer] Device ${t.first} not connected, so can't communicate with it")
 							return@forEach
@@ -336,21 +380,19 @@ class TrackersUDPServer(private val port: Int, name: String, private val tracker
 						actualSetConfigFlag(device, t.second, q.expectedState, t.third)
 						if (!device.timedOut) q.ran = true
 					}
-				} catch (ignored: SocketTimeoutException) {
 				} catch (e: Exception) {
-					LogManager.warning(
-						"[TrackerServer] Error parsing packet ${packetToString(received)}",
-						e,
-					)
+					LogManager.warning("[TrackerServer] 连接异常", e)
 				}
 				if (lastKeepup + 500 < System.currentTimeMillis()) {
 					lastKeepup = System.currentTimeMillis()
+					transport.expireIdleClients()
 					synchronized(connections) {
 						for (conn in connections) {
+							if (connectionsByAddress[conn.address] !== conn) continue
 							bb.limit(bb.capacity())
 							bb.rewind()
 							parser.write(bb, conn, UDPPacket1Heartbeat)
-							socket.send(DatagramPacket(rcvBuffer, bb.position(), conn.address))
+							transport.send(conn.address, bb)
 							if (conn.lastPacket + 1000 < System.currentTimeMillis()) {
 								if (!conn.timedOut) {
 									conn.timedOut = true
@@ -381,7 +423,7 @@ class TrackersUDPServer(private val port: Int, name: String, private val tracker
 								bb.putInt(10)
 								bb.putLong(0)
 								bb.putInt(conn.lastPingPacketId)
-								socket.send(DatagramPacket(rcvBuffer, bb.position(), conn.address))
+								transport.send(conn.address, bb)
 							}
 						}
 					}
@@ -390,13 +432,13 @@ class TrackersUDPServer(private val port: Int, name: String, private val tracker
 		} catch (e: Exception) {
 			e.printStackTrace()
 		} finally {
-			if (::socket.isInitialized) {
-				Util.close(socket)
+			if (::transport.isInitialized) {
+				transport.close()
 			}
 		}
 	}
 
-	private fun processPacket(received: DatagramPacket, packet: UDPPacket, connection: UDPDevice?) {
+	private fun processPacket(received: SocketAddress, packet: UDPPacket, connection: UDPDevice?) {
 		when (packet) {
 			is UDPPacket0Heartbeat, is UDPPacket1Heartbeat, is UDPPacket25SetConfigFlag -> {}
 
@@ -510,7 +552,7 @@ class TrackersUDPServer(private val port: Int, name: String, private val tracker
 
 			is UDPPacket14Error -> {
 				LogManager.severe(
-					"[TrackerServer] Error received from ${received.socketAddress}: ${packet.errorNumber}",
+					"[TrackerServer] Error received from $received: ${packet.errorNumber}",
 				)
 				val tracker = connection?.getTracker(packet.sensorId) ?: return
 				tracker.status = TrackerStatus.ERROR
@@ -533,7 +575,7 @@ class TrackersUDPServer(private val port: Int, name: String, private val tracker
 				bb.limit(bb.capacity())
 				bb.rewind()
 				parser.writeSensorInfoResponse(bb, connection, packet)
-				socket.send(DatagramPacket(rcvBuffer, bb.position(), connection.address))
+				transport.send(connection.address, bb)
 				LogManager.info(
 					"[TrackerServer] Sensor info for ${connection.descriptiveName}/${packet.sensorId}: ${packet.sensorStatus}, mag $magStatus",
 				)
@@ -591,7 +633,7 @@ class TrackersUDPServer(private val port: Int, name: String, private val tracker
 				bb.limit(bb.capacity())
 				bb.rewind()
 				parser.write(bb, connection, packet)
-				socket.send(DatagramPacket(rcvBuffer, bb.position(), connection.address))
+				transport.send(connection.address, bb)
 				connection.firmwareFeatures = packet.firmwareFeatures
 			}
 
@@ -637,8 +679,8 @@ class TrackersUDPServer(private val port: Int, name: String, private val tracker
 	fun disconnectDevice(device: UDPDevice) {
 		synchronized(connections) {
 			connections.remove(device)
-		}
-		synchronized(connectionsByAddress) {
+			connectionsByMAC.remove(device.hardwareIdentifier)
+			(device.address as? TcpTracker)?.close()
 			connectionsByAddress.filter { (_, dev) -> dev.id == device.id }.keys.forEach(
 				connectionsByAddress::remove,
 			)
@@ -662,29 +704,5 @@ class TrackersUDPServer(private val port: Int, name: String, private val tracker
 		// 270 deg (-90 deg) default for officials
 		private val SENSOR_OFFSET_CORRECTION = Quaternion.rotationAroundZAxis(-FastMath.HALF_PI)
 		private const val RESET_SOURCE_NAME = "TrackerServer"
-
-		private val hexFormat = HexFormat {
-			bytes.byteSeparator = ","
-		}
-
-		private fun packetToString(packet: DatagramPacket?): String {
-			val sb = StringBuilder()
-			sb.append("DatagramPacket{")
-			if (packet == null) {
-				sb.append("null")
-			} else {
-				sb.append(packet.address.toString())
-				sb.append(':')
-				sb.append(packet.port)
-				sb.append(',')
-				sb.append(packet.length)
-				sb.append(',')
-				sb.append('{')
-				sb.append(packet.data.toHexString(0, packet.length, hexFormat))
-				sb.append('}')
-			}
-			sb.append('}')
-			return sb.toString()
-		}
 	}
 }

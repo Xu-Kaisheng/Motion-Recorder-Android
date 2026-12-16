@@ -37,7 +37,7 @@ export function VerifyMountingStep({
             <img
               src="/images/mounting-reset-pose.webp"
               width={450}
-              alt="mounting reset ski pose"
+              alt="Body calibration pose with knees bent and torso leaning forward"
             />
           </div>
         )}
@@ -47,7 +47,7 @@ export function VerifyMountingStep({
             <img
               src="/images/mounting-reset-pose.webp"
               width={600}
-              alt="mounting reset ski pose"
+              alt="Body calibration pose with knees bent and torso leaning forward"
             />
           </div>
         )}

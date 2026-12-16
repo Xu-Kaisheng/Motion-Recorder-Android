@@ -8,7 +8,7 @@ import {
   YawResetIcon,
 } from '@/components/commons/icon/ResetIcon';
 import { ReactNode } from 'react';
-import { SkiIcon } from '@/components/commons/icon/SkiIcon';
+import { CubeIcon } from '@/components/commons/icon/CubeIcon';
 import { FootIcon } from '@/components/commons/icon/FootIcon';
 import { FingersIcon } from '@/components/commons/icon/FingersIcon';
 import { Tooltip } from '@/components/commons/Tooltip';
@@ -21,7 +21,7 @@ export function ResetButtonIcon(options: UseResetOptions) {
   if (options.type === ResetType.Yaw) return <YawResetIcon width={18} />;
   if (options.type === ResetType.Full) return <FullResetIcon width={18} />;
   if (options.type === ResetType.Mounting) {
-    if (options.group === 'default') return <SkiIcon />;
+    if (options.group === 'default') return <CubeIcon />;
     if (options.group === 'feet') return <FootIcon />;
     if (options.group === 'fingers') return <FingersIcon width={16} />;
   }
