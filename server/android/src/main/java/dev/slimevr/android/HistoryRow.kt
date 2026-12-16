@@ -128,7 +128,7 @@ internal class HistoryRow(
 			MotionEvent.ACTION_UP -> {
 				val dx = event.x - startX
 				if (dragging && abs(dx) >= 2 * slop) {
-					reveal(dx > 0)
+					reveal(dx < 0)
 				} else if (!dragging && expanded && abs(event.y - startY) <= slop) {
 					performClick()
 				}
