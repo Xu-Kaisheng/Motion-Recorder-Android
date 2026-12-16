@@ -18,6 +18,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import dev.slimevr.recording.MotionCapture
@@ -49,6 +50,9 @@ internal class CapturePanel(
 	private val stats = listOf("原始 IMU", "四元数", "骨架帧", "队列丢弃").map { label("", 16, Color.WHITE, true) }
 	private val sources = column()
 	private val history = column()
+	private var openedRow: HistoryRow? = null
+	private var deleting = false
+	private var historyVersion = 0
 	private val message = label("", 14, accent)
 	private val notice = label("", 14, warn)
 	private var lastBusy: Boolean? = null
@@ -199,6 +203,7 @@ internal class CapturePanel(
 		}
 
 	private fun expand(open: Boolean) {
+		openedRow?.close()
 		back.isEnabled = open
 		web.visibility = if (open) View.GONE else View.VISIBLE
 		page.visibility = if (open) View.VISIBLE else View.GONE
@@ -298,6 +303,7 @@ internal class CapturePanel(
 	}
 
 	private fun refreshFiles() {
+		val version = ++historyVersion
 		thread(name = "CaptureIndex") {
 			val entries = Recording.folder(activity).listFiles().orEmpty()
 				.map { File(it, "capture.hgc") }
@@ -305,18 +311,62 @@ internal class CapturePanel(
 				.sortedByDescending { it.parent }
 				.map { it.parentFile!!.name to Formatter.formatFileSize(activity, it.length()) }
 			activity.runOnUiThread {
+				if (version != historyVersion || activity.isDestroyed) return@runOnUiThread
+				openedRow = null
 				history.removeAllViews()
 				if (entries.isEmpty()) history.addView(label("暂无已完成的录制", 14, muted))
 				for ((id, size) in entries) {
-					history.addView(row().apply {
+					val content = row().apply {
 						addView(column().apply {
 							addView(label(id, 13, Color.WHITE, true))
 							addView(label(size, 12, muted))
 						}, weight())
 						addView(exportButton(id, false))
 						addView(exportButton(id, true))
+					}
+					history.addView(HistoryRow(activity, content, { selected ->
+						if (openedRow !== selected) openedRow?.close()
+						openedRow = selected
+					}) {
+						confirmDeletion(id, size)
 					})
 				}
+			}
+		}
+	}
+
+	private fun confirmDeletion(id: String, size: String) {
+		if (exporting || pending != null || deleting) {
+			android.widget.Toast.makeText(activity, "请等待当前操作完成", android.widget.Toast.LENGTH_SHORT).show()
+			return
+		}
+		val dialog = AlertDialog.Builder(activity)
+			.setTitle("删除这段本机录制？")
+			.setMessage("$id  ·  $size\n\n删除后无法恢复。已导出的文件会保留。")
+			.setNegativeButton("取消", null)
+			.setPositiveButton("删除") { _, _ -> deleteSession(id) }
+			.show()
+		dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(Color.rgb(206, 55, 64))
+	}
+
+	private fun deleteSession(id: String) {
+		if (exporting || pending != null || deleting) return
+		deleting = true
+		thread(name = "CaptureDelete") {
+			val result = runCatching {
+				val root = Recording.folder(activity).canonicalFile
+				val folder = File(root, id)
+				val file = File(folder, "capture.hgc")
+				check(folder.parentFile == root && file.canonicalFile == file && file.isFile) { "录制文件不可用" }
+				check(!Recording.busy || Recording.latest?.canonicalFile != file) { "仍在录制中" }
+				check(file.delete()) { "无法删除录制文件" }
+				folder.delete() // 仅移除空目录，保留其他文件。
+			}
+			activity.runOnUiThread {
+				deleting = false
+				message.text = result.fold({ "已删除 $id" }, { "删除失败，${it.message}" })
+				message.setTextColor(if (result.isSuccess) accent else warn)
+				refreshFiles()
 			}
 		}
 	}
@@ -327,7 +377,8 @@ internal class CapturePanel(
 			minimumHeight = dp(48)
 			gravity = Gravity.CENTER
 			setOnClickListener {
-				if (exporting || pending != null) return@setOnClickListener
+				if (exporting || pending != null || deleting) return@setOnClickListener
+				openedRow?.close()
 				pending = id
 				when {
 					!csv -> exportRaw.launch("Motion_$id.hgc")
